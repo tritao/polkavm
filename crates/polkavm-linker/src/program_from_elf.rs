@@ -10154,6 +10154,33 @@ fn program_from_elf_internal(config: Config, mut elf: Elf) -> Result<Vec<u8>, Pr
         })
         .collect::<Result<Vec<_>, _>>()?;
     let mut exports: Vec<_> = exports.into_iter().flatten().collect();
+    if exports.is_empty() {
+        if let Some(&section_index) = sections_code.first() {
+            let entry_addr = elf.entry_point();
+            let mut name = b"entry".to_vec();
+            let mut location = SectionTarget { section_index, offset: 0 };
+            if let Some(symbol) = elf
+                .symbols()
+                .find(|symbol| symbol.original_address() == entry_addr && !symbol.is_undefined())
+            {
+                if let Ok(target) = symbol.section_target() {
+                    location = target;
+                }
+                if let Some(sym_name) = symbol.name() {
+                    name = sym_name.as_bytes().to_vec();
+                }
+            }
+            exports.push(Export {
+                location,
+                metadata: ExternMetadata {
+                    index: None,
+                    symbol: name,
+                    input_regs: 0,
+                    output_regs: 0,
+                },
+            });
+        }
+    }
 
     let mut instructions = Vec::new();
     let mut imports = Vec::new();

@@ -194,6 +194,7 @@ pub struct Elf<'data> {
     section_index_by_name: HashMap<String, Vec<SectionIndex>>,
     symbols: Vec<Symbol>,
     is_64_bit: bool,
+    entry_point: u64,
 }
 
 impl<'data> Elf<'data> {
@@ -462,11 +463,14 @@ impl<'data> Elf<'data> {
 
         assert_eq!(symbols.len(), elf.symbols().count());
 
+        let entry_point_word = elf.elf_header().e_entry(LittleEndian);
+        let entry_point: u64 = entry_point_word.into();
         Ok(Elf {
             sections,
             section_index_by_name,
             symbols,
             is_64_bit,
+            entry_point,
         })
     }
 
@@ -496,6 +500,10 @@ impl<'data> Elf<'data> {
 
     pub fn symbols(&self) -> impl ExactSizeIterator<Item = &'_ Symbol> {
         self.symbols.iter()
+    }
+
+    pub fn entry_point(&self) -> u64 {
+        self.entry_point
     }
 
     pub fn add_empty_data_section(&mut self, name: &str) -> SectionIndex {
